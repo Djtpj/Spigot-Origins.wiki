@@ -18,30 +18,47 @@ Authenticator: An Authenticator is just a means by which you can verify (or auth
 An Origin is defined in the `origins.json` file.
 ```json
 {
-  "id": "avian",
-  "impact": "LOW",
+  "id": "enderian",
+  "impact": "MEDIUM",
 
   "icon": {
-    "name": "Avian",
-    "desc": "A member of the class Aves, Avians are a descendent of harpies.",
-    "color": "GRAY",
-    "material": "FEATHER"
+    "name": "Enderian",
+    "desc": "A member of the Ender race, Enderians share many characteristics and behavior with Endermen.",
+    "color": "DARK_PURPLE",
+    "material": "ENDER_PEARL"
   },
 
   "traits": [
     {
-      "id": "dietary-restriction",
+      "id": "hydrophobic"
+    },
+
+    {
+      "id": "spatial-jumper"
+    },
+
+    {
+      "id": "gourdophobic"
+    },
+
+    {
+      "id": "silky-hands"
+    },
+
+    {
+      "id": "pacify-mob",
+      "icon": {
+        "name": "Enderkin",
+        "desc": "You are so closely related to Endermen, that you cannot cause them to become angry with you.",
+        "color": "LIGHT_PURPLE",
+        "material": "ENDER_EYE"
+      },
+      "type": "POSITIVE",
       "args": [
-        "VEGETARIAN"
+        [
+          "ENDERMAN"
+        ]
       ]
-    },
-
-    {
-      "id": "frail-body"
-    },
-
-    {
-      "id": "roost"
     }
   ]
 }
@@ -57,7 +74,10 @@ Origin's data:
   * `material`: The Item Material of the Icon (See also Spigot's Material class for possible values).
 * `traits`: An array of all the Traits that this Origin will possess.
 
-When declaring a Trait that an Origin implements, you can pass in `args` or arguments to the Trait's constructor. You can pass them in as either `string` or `number` JSON literals.
+When declaring a Trait that an Origin implements, you can pass in `args` or arguments to the Trait's constructor. You can pass them in as either `string`, `array`, `integer`, `boolean` or `number` JSON literals.
+
+You can also add an icon to the Trait (depending on the Trait) that is defined the exact same as an Origin's icon. If you choose to define an icon for a trait, you must define the `type` property to (don't worry about forgetting this, as the schema enforces it).
+
 
 # Defining Traits
 Traits are defined in Java code. They must all implement one of the `Trait`, `Ability`, or `CompoundAbility` classes.
@@ -65,39 +85,30 @@ Traits are defined in Java code. They must all implement one of the `Trait`, `Ab
 Below is an example of an `Ability`.
 ```java
 // You must declare what type of event you will be primarily listening to. If you cannot constrain yourself to one Event, then you should be using a CompoundAbility instead.
-public class Roost extends Ability<PlayerBedEnterEvent> {
-  // Every single inheritor of the Trait class MUST define a public static final ID (this includes abstract classes).  
-  public static final String ID = "roost";
-  
+public class Roost extends Ability {
   private static final int MINIMUM_SLEEP_HEIGHT = 128;
-  
+  // IMPORTANT: Every single inheritor of Trait MUST define an ID (abstract classes and lambdas don't count)
+  public static final String ID = "roost";
+
   public Roost() {
     super("Roost", "You can only sleep at high altitudes", ChatColor.GRAY, Material.RED_BED, Type.NEGATIVE);
   }
 
-  // The base Trait class inherits Spigot's Listener class, and as such, you are able to declare EventHandlers anywhere you want inside these files.
   @EventHandler
   public void preventSleep(PlayerBedEnterEvent event) {
-    // Make sure your authenticator says that this is an acceptable event. If it does, this just becomes like regular Spigot programming!
-    if (!getAuthenticator().authenticate(event)) return;
+    if (!new PlayerAuthenticator(this).authenticate(event)) return;
 
     Player player = event.getPlayer();
 
     if (player.getLocation().getY() < MINIMUM_SLEEP_HEIGHT) {
-      // Sends a message above the players inventory bar instead of in the chat.
       player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText("You cannot sleep below altitude " + MINIMUM_SLEEP_HEIGHT));
-      
       event.setCancelled(true);
     }
   }
-
-  // Authenticators are a reusable way to verify that an event is an event you should be acting upon.
-  @Override
-  protected PlayerAuthenticator getAuthenticator() {
-    return new PlayerAuthenticator(this);
-  }
 }
 ```
+
+If you wish to include the capability to have an icon and type defined in json, simply inherit the `Trait(ItemIcon, Type)` constructor. The API will handle deserialization into these types, however this all the deserialization that the API will handle. You must define any extra deserialization you want to happen (the JSON library used is [json-simple](https://github.com/fangyidong/json-simple)).
 
 Below is an example of a `CompoundAbility`.
 ```java
